@@ -3,63 +3,8 @@
   document.querySelectorAll("[data-year]").forEach(el => { el.textContent = String(new Date().getFullYear()); });
   const config = window.CHU_CONFIG || {};
   const page = document.body.dataset.page;
-  if (page === "home") { configureVideo(config.videoUrl); configureLeadForm(); }
+  if (page === "home") configureLeadForm();
   if (page === "apply") configureApplicationForm();
-
-  function configureVideo(raw) {
-    if (!raw) return;
-    let url;
-    try { url = new URL(raw, document.baseURI); } catch (_) { return; }
-    if (url.protocol !== "https:") return;
-    const mount = document.getElementById("videoMount");
-    if (!mount) return;
-    // A directly embedded homepage video takes priority over cached configuration.
-    if (mount.querySelector("iframe[data-pinned-video]")) return;
-    if (/\.mp4(?:$|[?#])/i.test(url.href)) {
-      const showVideo = () => {
-        const player = document.createElement("video");
-        player.controls = true;
-        player.playsInline = true;
-        player.preload = "metadata";
-        player.setAttribute("aria-label", "Custom Home University introduction video");
-        player.src = url.href;
-        mount.classList.add("is-portrait-video");
-        mount.replaceChildren(player);
-      };
-      // The file is uploaded separately. Preserve the placeholder until it exists.
-      if (url.origin === window.location.origin) {
-        fetch(url.href, { method: "HEAD" })
-          .then(response => { if (response.ok) showVideo(); })
-          .catch(() => { /* Keep the placeholder if the file is unavailable. */ });
-      } else {
-        showVideo();
-      }
-      return;
-    }
-    let embed = "";
-    const host = url.hostname.toLowerCase();
-    if (host === "youtu.be" || host === "www.youtu.be") {
-      embed = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(url.pathname.substring(1));
-    } else if (["youtube.com","www.youtube.com","m.youtube.com","www.youtube-nocookie.com","youtube-nocookie.com"].includes(host)) {
-      const pathParts = url.pathname.split("/");
-      const isShort = pathParts[1] === "shorts";
-      const id = url.searchParams.get("v") || (["embed", "shorts", "live"].includes(pathParts[1]) ? pathParts[2] : "");
-      if (id && /^[a-zA-Z0-9_-]{11}$/.test(id)) {
-        embed = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id);
-        if (isShort) mount.classList.add("is-portrait-video");
-      }
-    } else if (["vimeo.com","www.vimeo.com","player.vimeo.com"].includes(host)) {
-      const id = url.pathname.match(/(?:\/video)?\/(\d+)/)?.[1];
-      if (id) embed = "https://player.vimeo.com/video/" + id;
-    }
-    if (!embed) return;
-    const frame = document.createElement("iframe");
-    frame.src = embed; frame.title = "Custom Home University introduction video";
-    frame.loading = "lazy"; frame.allowFullscreen = true;
-    frame.referrerPolicy = "strict-origin-when-cross-origin";
-    frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-    mount.replaceChildren(frame);
-  }
 
   function configureLeadForm() {
     document.querySelectorAll("form[data-lead-form]").forEach(form => {
